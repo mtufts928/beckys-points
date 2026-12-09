@@ -3,11 +3,13 @@ import { calcPoints, scaleNutrition, isZeroPoint, parseZeroList, activityPoints,
 import { createStore, exportBackup, parseBackup } from './storage.js';
 import { todayKey, addDays, formatLong, formatShort } from './dates.js';
 import { STARTER_RECIPES, MEAL_IDEAS } from './recipes.js';
+import { SCALES, SCALE_KEYS, NOTES_MAX, setEntry, trend, summaryLines } from './menopause.js';
+import { SOURCES, TIPS, KIDNEY_NOTE, CHECKED_ON } from './menopause-content.js';
 import * as fitbit from './fitbit.js';
 
 const store = createStore(window.localStorage);
 let state = store.load();
-const ui = { date: todayKey(), meal: guessMeal(), scan: { status: 'idle' }, logFilter: '', recipeMeal: 'all', flash: '' };
+const ui = { date: todayKey(), meal: guessMeal(), scan: { status: 'idle' }, logFilter: '', recipeMeal: 'all', recipeQuery: '', menoMetric: 'sleep', flash: '' };
 
 const app = document.getElementById('app');
 const live = document.getElementById('live');
@@ -261,20 +263,37 @@ function recipeCard(r, own) {
     <p class="big small-big"><span class="num">${p == null ? '?' : p}</span> <span class="unit">points per serving</span></p>
     <p>Serves ${r.serves || 1}. One serving is ${h(r.servingDesc || '1 serving')}.${own ? ' Your recipe.' : ''}</p>
     <details><summary>Ingredients and steps</summary><h3>Ingredients</h3><ul>${(r.ingredients || []).map((i) => '<li>' + h(i) + '</li>').join('')}</ul>
-      <h3>Steps</h3><ol>${(r.steps || []).map((i) => '<li>' + h(i) + '</li>').join('')}</ol>${nutritionList(r.nutrition)}</details>
+      <h3>Steps</h3><ol>${(r.steps || []).map((i) => '<li>' + h(i) + '</li>').join('')}</ol>${r.tip ? '<p class="note">' + h(r.tip) + '</p>' : ''}${nutritionList(r.nutrition)}${own ? '' : '<p class="muted">Estimated from USDA FoodData Central ingredient values. Brands differ, so check labels.</p>'}</details>
     <button type="button" class="btn" id="logr-${r.id}" data-act="logRecipe" data-id="${r.id}">Log 1 serving<span class="sr-only"> of ${h(r.name)}</span> to ${MEAL_LABEL[ui.meal]}</button>
     ${own ? '<button type="button" class="btn secondary" data-act="rmRecipe" data-id="' + r.id + '" aria-label="Delete ' + h(r.name) + '">Delete</button>' : ''}</article>`;
 }
+function recipeMatches(r, q) {
+  if (ui.recipeMeal !== 'all' && r.meal !== ui.recipeMeal) return false;
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = (r.name + ' ' + (r.ingredients || []).join(' ') + ' ' + (MEAL_LABEL[r.meal] || '')).toLowerCase();
+  return words.every((w) => hay.includes(w));
+}
+function recipeResults() {
+  const q = ui.recipeQuery;
+  const own = state.recipes.filter((r) => recipeMatches(r, q)), starter = STARTER_RECIPES.filter((r) => recipeMatches(r, q));
+  const total = state.recipes.length + STARTER_RECIPES.length, shown = own.length + starter.length;
+  const status = shown ? `Showing ${shown} of ${total} recipes.` : `No recipes match "${q.trim()}". Try a shorter word, like chicken or apple.`;
+  return { status, html: own.map((r) => recipeCard(r, true)).join('') + starter.map((r) => recipeCard(r, false)).join('') };
+}
 function viewRecipes() {
   const filt = (r) => ui.recipeMeal === 'all' || r.meal === ui.recipeMeal;
-  const own = state.recipes.filter(filt), starter = STARTER_RECIPES.filter(filt);
+  const res = recipeResults();
   const tabs = [['all', 'All'], ...MEALS].map(([k, l]) => `<button type="button" class="btn small ${ui.recipeMeal === k ? '' : 'secondary'}" id="rf-${k}" data-act="recipeMeal" data-meal="${k}" aria-pressed="${ui.recipeMeal === k}">${l}</button>`).join('');
   const ideas = MEAL_IDEAS.filter(filt);
   return `<h1 tabindex="-1">Recipes and meal ideas</h1>
     <p class="muted">Lower-sodium, lighter, kidney-gentler picks. Nutrition is estimated; check with your doctor or dietitian.</p>
+    <div class="field"><label for="recipeSearch">Search recipes</label><p class="hint" id="recipeSearch-hint">Type a food, like chicken, apple or soup.</p>
+      <input id="recipeSearch" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" value="${h(ui.recipeQuery)}" aria-describedby="recipeSearch-hint recipeCount"></div>
     <div class="tabs" role="group" aria-label="Show recipes for">${tabs}</div>
-    ${ideas.length ? '<section class="card" aria-labelledby="miH"><h2 id="miH">Meal ideas</h2><ul>' + ideas.map((i) => '<li><strong>' + MEAL_LABEL[i.meal] + ':</strong> ' + h(i.text) + '</li>').join('') + '</ul></section>' : ''}
-    ${own.map((r) => recipeCard(r, true)).join('')}${starter.map((r) => recipeCard(r, false)).join('')}
+    <p class="preview" id="recipeCount" role="status">${h(res.status)}</p>
+    ${ideas.length && !ui.recipeQuery.trim() ? '<section class="card" aria-labelledby="miH"><h2 id="miH">Meal ideas</h2><ul>' + ideas.map((i) => '<li><strong>' + MEAL_LABEL[i.meal] + ':</strong> ' + h(i.text) + '</li>').join('') + '</ul></section>' : ''}
+    <div id="recipeResults">${res.html}</div>
     <section class="card" aria-labelledby="arH"><h2 id="arH">Add your own recipe</h2><form data-form="recipe" novalidate>
       <div class="field"><label for="r-name">Recipe name</label><input id="r-name" name="name" type="text" autocomplete="off"></div>
       <div class="field"><label for="r-meal">Meal</label><select id="r-meal" name="meal">${MEALS.map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('')}</select></div>
@@ -349,16 +368,96 @@ function viewSettings() {
 }
 
 function viewMore() {
-  const links = [['recipes', 'Recipes and meal ideas'], ['water', 'Water'], ['activity', 'Activity and steps'], ['settings', 'Settings and backup'], ['menopause', 'Menopause (coming)']];
+  const links = [['recipes', 'Recipes and meal ideas'], ['water', 'Water'], ['activity', 'Activity and steps'], ['settings', 'Settings and backup'], ['menopause', 'Menopause']];
   return `<h1 tabindex="-1">More</h1><ul class="biglinks">${links.map(([k, l]) => '<li><a class="btn huge secondary" href="#' + k + '">' + l + '</a></li>').join('')}</ul>`;
 }
+// ---------- menopause ----------
+const menoLog = () => state.menopause.log;
+const menoLabel = (k) => formatShort(k);
+function scaleRadios(key, entry) {
+  const sc = SCALES[key], cur = entry ? entry[key] : null, name = 'm-' + key;
+  const opts = [];
+  for (let v = sc.min; v <= sc.max; v++) {
+    const text = sc.min === 0 ? sc.words[v] : v + ' – ' + sc.words[v];
+    opts.push(`<label class="radio"><input type="radio" name="${key}" value="${v}" ${cur === v ? 'checked' : ''}><span>${h(text)}</span></label>`);
+  }
+  opts.push(`<label class="radio"><input type="radio" name="${key}" value="" ${cur == null ? 'checked' : ''}><span>Skip</span></label>`);
+  return `<fieldset class="scale"><legend id="${name}-l">${h(sc.label)}${sc.min === 1 ? ' <span class="unit">(1 is lowest, 5 is best)</span>' : ''}</legend><div class="radios" role="radiogroup" aria-labelledby="${name}-l">${opts.join('')}</div></fieldset>`;
+}
+function countField(id, name, label, hint, value) {
+  return `<div class="field"><label for="${id}">${h(label)}</label><p class="hint" id="${id}-hint">${h(hint)}</p>
+    <input id="${id}" name="${name}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="2" value="${value == null ? '' : value}" aria-describedby="${id}-hint"></div>`;
+}
+function menoLogCard() {
+  const e = menoLog()[ui.date] || null;
+  return `<section class="card" aria-labelledby="mlH"><h2 id="mlH" tabindex="-1">Daily log</h2>
+    ${dayNav()}
+    <p class="preview" id="meno-status" role="status">${e ? 'Saved for this day.' : 'Nothing saved for this day yet.'}</p>
+    <form data-form="meno" novalidate>
+      ${countField('mn-hot', 'hotFlashes', 'Hot flashes today', 'How many? Leave empty to skip, type 0 if none.', e?.hotFlashes)}
+      ${countField('mn-night', 'nightSweats', 'Night sweats last night', 'How many times did you wake up sweating? Type 0 if none.', e?.nightSweats)}
+      ${SCALE_KEYS.map((k) => scaleRadios(k, e)).join('')}
+      <div class="field"><label for="mn-notes">Notes (optional)</label><p class="hint" id="mn-notes-hint">For example: coffee after lunch, a hot room, a stressful day.</p>
+        <textarea id="mn-notes" name="notes" rows="3" maxlength="${NOTES_MAX}" aria-describedby="mn-notes-hint">${h(e?.notes || '')}</textarea></div>
+      <p id="mn-err" class="error" role="alert"></p>
+      <button class="btn huge" id="mn-save">Save this day</button>
+      ${e ? `<button type="button" class="btn secondary" id="mn-clear" data-act="menoClear">Clear this day<span class="sr-only"> (${h(menoLabel(ui.date))})</span></button>` : ''}
+    </form></section>`;
+}
+function barRow(label, value, max, cls, unit) {
+  const pct = value == null ? 0 : Math.max(value > 0 ? 4 : 0, Math.round((value / max) * 100));
+  return `<div class="barrow"><span class="bk">${label}</span><span class="track" aria-hidden="true"><span class="bar ${cls}" style="width:${pct}%"></span></span><span class="bv">${value == null ? 'not logged' : h(unit)}</span></div>`;
+}
+function menoLevelsHtml(t) {
+  const sc = SCALES[ui.menoMetric];
+  const span = sc.max - sc.min;
+  return t.days.map(({ date, entry }) => {
+    const v = entry ? entry[ui.menoMetric] : null;
+    const pct = v == null || (sc.min === 0 && v === 0) ? 0 : Math.max(6, Math.round(((v - sc.min) / span) * 100));
+    const word = v == null ? 'not logged' : sc.words[v] + (sc.min === 1 ? ' (' + v + ' of 5)' : '');
+    return `<li><strong class="dl">${h(formatShort(date))}</strong><div class="barrow"><span class="track" aria-hidden="true"><span class="bar solid" style="width:${pct}%"></span></span><span class="bv">${h(word)}</span></div></li>`;
+  }).join('');
+}
+function menoWeekCard() {
+  const t = trend(menoLog(), ui.date);
+  const lines = summaryLines(t, (k) => formatShort(k));
+  const max = Math.max(5, ...t.days.map((d) => Math.max(d.entry?.hotFlashes ?? 0, d.entry?.nightSweats ?? 0)));
+  const flashes = t.days.map(({ date, entry }) => `<li><strong class="dl">${h(formatShort(date))}</strong>
+      ${entry ? barRow('Hot flashes', entry.hotFlashes, max, 'solid', plural(entry.hotFlashes ?? 0, 'hot flash', 'hot flashes')) + barRow('Night sweats', entry.nightSweats, max, 'striped', plural(entry.nightSweats ?? 0, 'night sweat')) : '<p class="muted">Not logged</p>'}</li>`).join('');
+  const level = menoLevelsHtml(t);
+  const tabs = SCALE_KEYS.map((k) => `<button type="button" class="btn small ${ui.menoMetric === k ? '' : 'secondary'}" id="mm-${k}" data-act="menoMetric" data-metric="${k}" aria-pressed="${ui.menoMetric === k}">${h(SCALES[k].label.replace(' last night', '').replace(' today', ''))}</button>`).join('');
+  return `<section class="card" aria-labelledby="mwH"><h2 id="mwH" tabindex="-1">Your week</h2>
+    <p class="muted">The 7 days ending ${h(formatLong(ui.date))}. Use Previous day and Next day above to move the week.</p>
+    <h3>In words</h3><ul class="summary-list">${lines.map((l) => '<li>' + h(l) + '</li>').join('')}</ul>
+    <h3>Hot flashes and night sweats each day</h3>
+    <p class="muted">Solid bar: hot flashes. Striped bar: night sweats. The number is written next to every bar.</p>
+    <ul class="plain daylist">${flashes}</ul>
+    <h3>How you felt each day</h3>
+    <div class="tabs" role="group" aria-label="Show">${tabs}</div>
+    <ul class="plain daylist" id="meno-levels">${level}</ul></section>`;
+}
+function menoTipsCard() {
+  const link = (id) => { const s = SOURCES[id]; return `<a href="${h(s.url)}" target="_blank" rel="noopener noreferrer">${h(s.title)}<span class="sr-only"> (opens in your browser)</span></a>`; };
+  return `<section class="card" aria-labelledby="mtH"><h2 id="mtH" tabindex="-1">General tips</h2>
+    <p class="muted">Plain-language ideas from trusted health sources. They are not medical advice.</p>
+    ${TIPS.map((t) => `<article class="tip" aria-labelledby="tip-${t.id}"><h3 id="tip-${t.id}">${h(t.title)}</h3><p>${h(t.text)}</p><p class="muted">${h(t.evidence)}</p>
+      <p class="src">Sources: ${t.src.map(link).join('; ')}</p></article>`).join('')}</section>
+    <section class="card" aria-labelledby="msH"><h2 id="msH">Where this comes from</h2>
+      <ul class="plain">${Object.keys(SOURCES).map((id) => `<li>${link(id)} <span class="muted">— ${h(SOURCES[id].org)}</span></li>`).join('')}</ul>
+      <p class="muted">Checked ${h(CHECKED_ON)}. Links need an internet connection; the rest of this page works offline.</p></section>`;
+}
 function viewMenopause() {
-  return `<h1 tabindex="-1">Menopause (coming)</h1><section class="card"><p>This section will be free.</p>
-    <p>We're checking which menopause features you used before so we can add them here.</p></section>`;
+  const jump = [['mlH', 'Daily log'], ['mwH', 'Your week'], ['mtH', 'Tips']].map(([id, l]) => `<button type="button" class="btn small secondary" data-act="jump" data-to="${id}">${l}</button>`).join('');
+  return `<h1 tabindex="-1">Menopause</h1>
+    <p>A private notebook for hot flashes, sleep, mood and energy. It stays on this phone. It is saved in your backup file too.</p>
+    <div class="tabs" role="group" aria-label="Jump to">${jump}</div>
+    <p class="note" id="meno-kidney">${h(KIDNEY_NOTE)}</p>
+    ${menoLogCard()}${menoWeekCard()}${menoTipsCard()}
+    <p class="muted">This is a tracker, not medical care. If something worries you, or symptoms get in the way of sleep or daily life, call your doctor.</p>`;
 }
 
 const ROUTES = { today: ['Today', viewToday], log: ['Add food', viewLog], scan: ['Scan', viewScan], weight: ['Weight', viewWeight], more: ['More', viewMore],
-  recipes: ['Recipes', viewRecipes], water: ['Water', viewWater], activity: ['Activity', viewActivity], settings: ['Settings', viewSettings], menopause: ['Menopause (coming)', viewMenopause] };
+  recipes: ['Recipes', viewRecipes], water: ['Water', viewWater], activity: ['Activity', viewActivity], settings: ['Settings', viewSettings], menopause: ['Menopause', viewMenopause] };
 const NAV_FOR = { recipes: 'more', water: 'more', activity: 'more', settings: 'more', menopause: 'more' };
 let lastRoute = null;
 const currentRoute = () => { const r = location.hash.slice(1); return ROUTES[r] ? r : 'today'; };
@@ -406,6 +505,14 @@ const ACT = {
   startCam() { ui.scan = { status: 'camera' }; render({ focus: 'stopCam' }); startScanner(document.getElementById('cam')); },
   stopCam() { stopCamera(); ui.scan = { status: 'idle' }; render({ focus: 'startCam' }); },
   addScanned() { const f = saveFood(ui.scan.food); addEntry(f, document.getElementById('s-serv').value, ui.meal); ui.scan = { status: 'idle' }; location.hash = '#today'; },
+  jump(b) { const el = document.getElementById(b.dataset.to); if (el) { el.scrollIntoView({ block: 'start' }); el.focus(); } },
+  menoMetric(b) {
+    ui.menoMetric = b.dataset.metric;
+    for (const x of document.querySelectorAll('[data-act="menoMetric"]')) { const on = x.dataset.metric === ui.menoMetric; x.classList.toggle('secondary', !on); x.setAttribute('aria-pressed', String(on)); }
+    document.getElementById('meno-levels').innerHTML = menoLevelsHtml(trend(menoLog(), ui.date));
+    say(SCALES[ui.menoMetric].label + ' shown.');
+  },
+  menoClear() { if (!confirm('Clear the log for this day?')) return; delete menoLog()[ui.date]; save(); render({ focus: 'mlH' }); say('Cleared.'); },
   recipeMeal(b) { ui.recipeMeal = b.dataset.meal; render({ focus: b.id }); },
   logRecipe(b) { const r = [...state.recipes, ...STARTER_RECIPES].find((x) => x.id === b.dataset.id); if (!r) return;
     const f = saveFood({ name: r.name, servingDesc: r.servingDesc, nutrition: r.nutrition, pointsOverride: r.pointsOverride ?? null, source: 'recipe' }); addEntry(f, 1, ui.meal); render({ focus: b.id }); },
@@ -452,6 +559,15 @@ const FORMS = {
     const d = dayData(); d.steps = num(fd.get('steps')); d.activeMinutes = num(fd.get('activeMinutes')); d.stepsSource = 'manual';
     save(); render({ focus: 'acH' }); say('Activity saved.');
   },
+  meno(fd, form) {
+    const err = document.getElementById('mn-err'); err.textContent = '';
+    const raw = { hotFlashes: String(fd.get('hotFlashes') || '').trim(), nightSweats: String(fd.get('nightSweats') || '').trim(), notes: String(fd.get('notes') || '') };
+    for (const k of SCALE_KEYS) raw[k] = fd.get(k);
+    for (const k of ['hotFlashes', 'nightSweats']) if (raw[k] !== '' && !/^\d{1,2}$/.test(raw[k])) { err.textContent = 'Please type a whole number from 0 to 99, or leave it empty.'; form.elements[k].focus(); return; }
+    const e = setEntry(menoLog(), ui.date, raw);
+    if (!e) { err.textContent = 'Nothing to save yet. Fill in at least one answer, or type a note.'; return; }
+    save(); render({ focus: 'mn-save' }); say('Saved for ' + formatLong(ui.date) + '.');
+  },
   recipe(fd, form) {
     const name = String(fd.get('name') || '').trim(), err = document.getElementById('r-err');
     if (!name) { err.textContent = 'Please type the recipe name.'; form.elements.name.focus(); return; }
@@ -470,6 +586,14 @@ const FORMS = {
     save(); render({ focus: 's-save' }); say('Settings saved. ' + s.zeroPointFoods.length + ' ZeroPoint foods.');
   },
 };
+app.addEventListener('input', (e) => {
+  if (e.target.id !== 'recipeSearch') return;
+  ui.recipeQuery = e.target.value;
+  const res = recipeResults();
+  document.getElementById('recipeResults').innerHTML = res.html;
+  document.getElementById('recipeCount').textContent = res.status;
+  const ideas = document.getElementById('miH'); if (ideas) ideas.closest('section').hidden = !!ui.recipeQuery.trim();
+});
 app.addEventListener('submit', (e) => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); FORMS[f.dataset.form]?.(new FormData(f), f); });
 
 // ---------- scanning ----------

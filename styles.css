@@ -200,3 +200,23 @@ body.big-text { padding-left: max(8px, env(safe-area-inset-left)); padding-right
 /* Small disclaimer footer, in the normal page flow above the bottom menu. */
 .sitefoot { margin: 1.5rem 0 0.5rem; text-align: center; }
 .sitefoot p { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+/* ---- Menopause log and week view ---- */
+.summary-list { margin: 0.3rem 0 0.8rem; padding-left: 1.2em; font-size: 1.1rem; font-weight: 700; }
+.summary-list li { margin: 0.35rem 0; }
+.daylist { margin: 0.3rem 0 0.8rem; }
+.daylist li { padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
+.daylist .dl { display: block; margin-bottom: 0.2rem; }
+.barrow { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; margin: 0.2rem 0; }
+.barrow .bk { flex: 0 0 7.2em; font-weight: 700; }
+.barrow .track { flex: 1 1 5rem; min-width: 5rem; height: 1.1rem; border: 2px solid var(--line); border-radius: 999px; background: var(--bg); overflow: hidden; }
+.barrow .bar { display: block; height: 100%; background: var(--accent); }
+.barrow .bar.striped { background: repeating-linear-gradient(135deg, var(--accent) 0 0.35rem, var(--bg) 0.35rem 0.6rem); }
+.barrow .bv { flex: 0 0 auto; font-weight: 800; }
+.tip { padding: 0.4rem 0 0.6rem; border-top: 1px solid var(--line); }
+.tip:first-of-type { border-top: 0; }
+.tip h3 { margin-top: 0.3rem; }
+.tip .src { font-size: 0.95rem; margin: 0.2rem 0; overflow-wrap: anywhere; }
+.big-text .barrow .bk { flex-basis: 100%; }
+.big-text .barrow .track { min-width: 3rem; height: 0.8rem; }
+.big-text .summary-list { font-size: 1rem; padding-left: 1.1em; }
+@media (prefers-contrast: more) { .barrow .bar.striped { background: repeating-linear-gradient(135deg, var(--fg) 0 0.35rem, var(--bg) 0.35rem 0.6rem); } .barrow .bar { background: var(--fg); } }

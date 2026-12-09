@@ -1,4 +1,5 @@
 // On-phone storage plus JSON backup export/import. No server, no account.
+import { cleanLog } from './menopause.js';
 export const STORAGE_KEY = 'beckyPoints.v1';
 export const SCHEMA_VERSION = 1;
 export const APP_ID = 'becky-points';
@@ -17,6 +18,7 @@ export function defaultState() {
     foods: {},     // id -> saved food (scanned, label-typed, quick-added)
     recentFoodIds: [], favoriteIds: [],
     recipes: [],   // her own recipes
+    menopause: { log: {} }, // 'YYYY-MM-DD' -> { hotFlashes, nightSweats, sleep, mood, energy, joints, notes }
   };
 }
 
@@ -55,6 +57,7 @@ export function normalizeState(raw) {
   d.recentFoodIds = strArr(raw.recentFoodIds).filter((id) => d.foods[id]);
   d.favoriteIds = strArr(raw.favoriteIds).filter((id) => d.foods[id]);
   d.recipes = Array.isArray(raw.recipes) ? raw.recipes.filter(isObj) : [];
+  d.menopause = { log: cleanLog(isObj(raw.menopause) ? raw.menopause.log : null) };
   return d;
 }
 
