@@ -1,6 +1,6 @@
 // Offline support: cache the app shell on install, serve it cache-first.
 // Requests to other sites (Open Food Facts, Fitbit) always go to the network.
-const VERSION = 'ae0a97296f';
+const VERSION = 'a82885eba4';
 const CACHE = 'beckys-points-' + VERSION;
 const SHELL = ["./","./app.js","./config.js","./dates.js","./fitbit.js","./fonts/nunito-latin.woff2","./icons/flower.svg","./icons/heart-outline.svg","./icons/heart.svg","./icons/icon-180.png","./icons/icon-192.png","./icons/icon-512.png","./icons/icon.svg","./index.html","./manifest.webmanifest","./menopause-content.js","./menopause.js","./points.js","./recipes.js","./storage.js","./styles.css","./vendor/zxing.min.js"];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
