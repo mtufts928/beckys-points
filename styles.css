@@ -162,14 +162,12 @@ section[aria-labelledby="ptsH"] .big .num {
   border: 0.13em solid var(--accent); border-radius: 50%; background: var(--bg);
   box-shadow: 0 0 0 0.1em var(--ring-track) inset;
 }
-/* Water: a soft heart outline behind the glass count. */
-section[aria-labelledby="wH"] .big .num, .huge-num .num { position: relative; z-index: 0; display: inline-block; }
-section[aria-labelledby="wH"] .big .num::before, .huge-num .num::before {
-  content: ""; position: absolute; z-index: -1; left: 50%; top: 54%; transform: translate(-50%, -50%);
-  width: 2.3em; height: 2.3em; background: var(--accent-soft);
+/* Water: a small heart outline just before the glass count (beside it, never over text). */
+section[aria-labelledby="wH"] .big::before, .huge-num::before {
+  content: ""; display: inline-block; width: 0.9em; height: 0.9em; margin-right: 0.3em; vertical-align: 0.05em;
+  background: var(--accent);
   -webkit-mask: var(--heart-outline) center / contain no-repeat; mask: var(--heart-outline) center / contain no-repeat;
 }
-.huge-num .num { padding: 0.1em 0.25em; }
 /* Water buttons: a small heart before "+1 glass". */
 #waterPlusToday::before, #waterPlus::before {
   content: ""; display: inline-block; width: 0.95em; height: 0.95em; margin-right: 0.4em; vertical-align: -0.1em;
