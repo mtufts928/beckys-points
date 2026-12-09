@@ -1,0 +1,204 @@
+/* Becky's Points — warm rose/blush/berry/plum theme over a soft cream background.
+   Large text, high contrast (AAA), big targets. Sizes in rem so iOS Dynamic Type scales everything.
+   Decorative hearts/flowers are CSS masks, so screen readers never announce them. */
+
+/* Nunito (SIL Open Font License 1.1, see fonts/OFL-Nunito.txt), vendored, Latin subset, no CDN.
+   Weight range limited to 400–900 so body text never renders thin. */
+@font-face {
+  font-family: "Nunito";
+  src: url("fonts/nunito-latin.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  --bg: #fff7f1;          /* soft cream */
+  --fg: #3a0f33;          /* deep plum text: 15.3:1 on cream, 13.7:1 on blush */
+  --muted: #4a1c40;       /* plum: 11.6:1 on blush */
+  --card: #fbe7ee;        /* blush */
+  --card-top: #f7c9da;    /* rose stripe on cards */
+  --line: #7e3a66;        /* berry border: 6.6:1 on cream */
+  --accent: #861e5c;      /* berry: 8.9:1 with white */
+  --accent-fg: #ffffff;
+  --accent-soft: #f7d3e0; /* light rose */
+  --ring-track: #e9c3d3;
+  --note-bg: #fde3c8; --note-fg: #3a0f33; --note-line: #7a3b10;
+  --error: #8a0a2a;       /* 8.2:1 on blush */
+  --focus: #3a0f33; --focus-ring: #ffd1e0;
+  --toast-bg: #6d1749; --toast-fg: #ffffff;
+  --nav-bg: #fff7f1;
+  --heart: url("icons/heart.svg");
+  --heart-outline: url("icons/heart-outline.svg");
+  --flower: url("icons/flower.svg");
+  --tap: max(48px, 2.9rem);
+  --radius-card: 1.6rem;
+  --radius-btn: 999px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b0c18; --fg: #fdeef4; --muted: #f2d3e0; --card: #2c1628; --card-top: #6e2c58;
+    --line: #d99ab6; --accent: #f6b9d1; --accent-fg: #3a0b2e; --accent-soft: #4a2340; --ring-track: #5a2f4e;
+    --note-bg: #4a2a12; --note-fg: #fdeef4; --note-line: #ffd27a;
+    --error: #ffc2d4; --focus: #ffffff; --focus-ring: #a8347a;
+    --toast-bg: #f6b9d1; --toast-fg: #3a0b2e; --nav-bg: #1b0c18;
+  }
+}
+@media (prefers-contrast: more) {
+  :root { --muted: var(--fg); --line: var(--fg); --card: var(--bg); --card-top: var(--fg); --ring-track: var(--fg); --accent-soft: var(--card); }
+  .card { border-width: 3px !important; }
+}
+html { font-size: 106.25%; font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+@supports (font: -apple-system-body) {
+  /* keep the iOS Dynamic Type body size, but use the rounded Nunito face */
+  html { font: -apple-system-body; font-family: "Nunito", -apple-system, system-ui, sans-serif; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); line-height: 1.45; font-size: 1rem; font-weight: 500; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto;
+  padding: 0 max(0.9rem, env(safe-area-inset-right)) calc(6.5rem + env(safe-area-inset-bottom)) max(0.9rem, env(safe-area-inset-left)); }
+body.big-text { padding-bottom: 1.5rem; }
+.top { padding-top: env(safe-area-inset-top); }
+.brand { font-weight: 900; font-size: 1.05rem; margin: 0.6rem 0 0; color: var(--accent); }
+.brand::before, h1::after {
+  content: ""; display: inline-block; background: var(--accent);
+  -webkit-mask: var(--flower) center / contain no-repeat; mask: var(--flower) center / contain no-repeat;
+}
+.brand::before { width: 0.95em; height: 0.95em; margin-right: 0.3em; vertical-align: -0.1em; }
+h1::after { width: 0.55em; height: 0.55em; margin-left: 0.35em; vertical-align: 0.15em; opacity: 0.9; }
+h1 { font-size: 1.9rem; line-height: 1.15; margin: 0.4rem 0 0.8rem; font-weight: 900; color: var(--fg); }
+h2 { font-size: 1.35rem; margin: 0 0 0.5rem; line-height: 1.2; font-weight: 800; }
+h3 { font-size: 1.1rem; margin: 0.8rem 0 0.3rem; font-weight: 800; }
+h1:focus, h2:focus, h1:focus-visible, h2:focus-visible { outline: none; box-shadow: none; }
+a { color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 700; }
+p { margin: 0.4rem 0; }
+.muted { color: var(--muted); }
+.sub { font-weight: 700; font-size: 1rem; color: var(--muted); }
+.card { background: var(--card); border: 2px solid var(--line); border-top: 7px solid var(--card-top); border-radius: var(--radius-card); padding: 0.9rem; margin: 0 0 1rem;
+  box-shadow: 0 3px 0 rgba(134, 30, 92, 0.08); }
+.card.center { text-align: center; }
+.big { font-size: 1.1rem; margin: 0.2rem 0; }
+.big .num { font-size: 2.8rem; font-weight: 900; line-height: 1.05; color: var(--accent); }
+.small-big .num { font-size: 2rem; }
+.huge-num .num { font-size: 4.5rem; font-weight: 900; line-height: 1; color: var(--accent); }
+.huge-num { font-size: 1.4rem; margin: 0.5rem 0 1rem; }
+.unit { font-weight: 700; }
+.btn { display: inline-block; vertical-align: middle; min-height: var(--tap); min-width: var(--tap);
+  padding: 0.7em 1.2em; margin: 0.25rem 0.4rem 0.25rem 0; font: inherit; font-size: 1.05rem; font-weight: 800; line-height: 1.2;
+  border: 2px solid var(--accent); border-radius: var(--radius-btn); background: var(--accent); color: var(--accent-fg); text-decoration: none; cursor: pointer; text-align: center; }
+.btn.secondary { background: var(--bg); color: var(--accent); }
+.btn.small { font-size: 1rem; padding: 0.65em 1em; }
+.btn.huge { display: block; padding: 0.85em 1em; width: 100%; font-size: 1.2rem; min-height: max(56px, 3.3rem); margin: 0.4rem 0; }
+.btn.giant { display: block; padding: 0.9em 1em; width: 100%; font-size: 1.8rem; min-height: max(96px, 5rem); margin: 0.4rem 0; }
+.btn[disabled] { opacity: 1; border-style: dashed; background: var(--bg); color: var(--muted); cursor: not-allowed; }
+.btn[aria-pressed="true"] { outline: 3px solid var(--fg); outline-offset: 1px; }
+:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 8px var(--focus-ring); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 1rem; }
+.big-text .row2 { grid-template-columns: 1fr; }
+.row2 .btn { margin: 0; }
+.daynav { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.8rem; }
+.big-text .daynav { grid-template-columns: 1fr; }
+.daynav .btn { margin: 0; width: 100%; }
+.dayname { grid-column: 1 / -1; margin: 0; font-size: 1.1rem; }
+.entries, .foodlist, .plain, .biglinks { list-style: none; padding: 0; margin: 0.3rem 0 0.6rem; }
+.entries li, .foodlist li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
+.plain li { padding: 0.35rem 0; }
+.ename { font-weight: 800; }
+.btns { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.btns .btn { margin: 0; }
+.field { margin: 0.7rem 0; }
+label, legend { display: block; font-weight: 800; margin-bottom: 0.25rem; }
+.hint { color: var(--muted); margin: 0 0 0.3rem; }
+input[type=text], input[type=search], input[type=date], select, textarea {
+  width: 100%; min-height: var(--tap); font: inherit; font-size: max(16px, 1rem); font-weight: 600; padding: 0.5em 0.8em;
+  border: 2px solid var(--line); border-radius: 1rem; background: var(--bg); color: var(--fg); }
+textarea { min-height: 8rem; }
+fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+.radios { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.big-text .radios { grid-template-columns: 1fr; }
+.radio { position: relative; margin: 0; }
+.radio input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.radio span { display: flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0.4em; border: 2px solid var(--accent);
+  border-radius: var(--radius-btn); color: var(--accent); background: var(--bg); font-weight: 800; }
+.radio input:checked + span { background: var(--accent); color: var(--accent-fg); }
+.radio input:checked + span::before { content: "✓ "; white-space: pre; }
+.radio input:focus-visible + span { outline: 4px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 8px var(--focus-ring); }
+.check { display: flex; align-items: center; gap: 0.6rem; min-height: var(--tap); font-weight: 700; margin: 0.4rem 0; }
+.check input { width: 1.6rem; height: 1.6rem; flex: none; accent-color: var(--accent); }
+details { margin: 0.5rem 0; }
+summary { min-height: var(--tap); display: flex; align-items: center; font-weight: 800; color: var(--accent); cursor: pointer; }
+.preview { font-weight: 800; min-height: 1.4em; }
+.error { color: var(--error); font-weight: 800; }
+.error:empty { display: none; }
+.note { background: var(--note-bg); color: var(--note-fg); border-left: 6px solid var(--note-line); padding: 0.5rem 0.7rem; border-radius: 0.9rem; font-weight: 700; }
+.camera { position: relative; border-radius: var(--radius-card); overflow: hidden; background: #000; margin-bottom: 0.6rem; }
+.camera video { display: block; width: 100%; max-height: 50vh; object-fit: cover; }
+.aim { position: absolute; left: 10%; right: 10%; top: 35%; bottom: 35%; border: 4px solid #fff; border-radius: 1rem; box-shadow: 0 0 0 4px #000; }
+.chart { width: 100%; height: auto; margin-top: 0.5rem; }
+.chart text { font-size: 16px; font-weight: 800; fill: var(--fg); font-family: "Nunito", -apple-system, system-ui, sans-serif; }
+.chart .axis { stroke: var(--fg); stroke-width: 2; }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot { fill: var(--card); stroke: var(--accent); stroke-width: 3; }
+.summary { font-size: 1.1rem; font-weight: 700; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
+.tabs .btn { margin: 0; }
+.biglinks li { margin-bottom: 0.6rem; }
+.filebtn { cursor: pointer; }
+.big-text .toast { position: static; }
+.toast { position: sticky; top: 0.4rem; z-index: 5; background: var(--toast-bg); color: var(--toast-fg); padding: 0.7rem 0.9rem; border-radius: 1.3rem; font-weight: 800; margin: 0.4rem 0; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+#nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--nav-bg); border-top: 2px solid var(--line); padding: 0.3rem 0.3rem calc(0.3rem + env(safe-area-inset-bottom)); z-index: 10; }
+#nav ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.25rem; }
+#nav a { display: flex; align-items: center; justify-content: center; text-align: center; min-height: max(52px, 3rem); padding: 0.2rem;
+  font-weight: 800; font-size: 0.92rem; line-height: 1.1; color: var(--accent); text-decoration: none; border-radius: var(--radius-btn); border: 2px solid transparent; }
+#nav a[aria-current="page"] { background: var(--accent); color: var(--accent-fg); }
+#nav a[aria-current="page"]::before { content: "● "; white-space: pre; font-size: 0.7em; }
+.big-text #nav { position: static; border: 2px solid var(--line); border-radius: var(--radius-card); margin-top: 1rem; }
+.big-text #nav ul { grid-template-columns: 1fr; }
+
+/* ---- Tasteful heart touches (decorative only, no layout change of controls) ---- */
+/* Points ring: the big points-left number sits inside a soft rose ring. */
+section[aria-labelledby="ptsH"] .big .num {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.75em; height: 1.75em; padding: 0 0.22em; margin-right: 0.1em;
+  border: 0.13em solid var(--accent); border-radius: 50%; background: var(--bg);
+  box-shadow: 0 0 0 0.1em var(--ring-track) inset;
+}
+/* Water: a soft heart outline behind the glass count. */
+section[aria-labelledby="wH"] .big .num, .huge-num .num { position: relative; z-index: 0; display: inline-block; }
+section[aria-labelledby="wH"] .big .num::before, .huge-num .num::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 54%; transform: translate(-50%, -50%);
+  width: 2.3em; height: 2.3em; background: var(--accent-soft);
+  -webkit-mask: var(--heart-outline) center / contain no-repeat; mask: var(--heart-outline) center / contain no-repeat;
+}
+.huge-num .num { padding: 0.1em 0.25em; }
+/* Water buttons: a small heart before "+1 glass". */
+#waterPlusToday::before, #waterPlus::before {
+  content: ""; display: inline-block; width: 0.95em; height: 0.95em; margin-right: 0.4em; vertical-align: -0.1em;
+  background: currentColor; -webkit-mask: var(--heart) center / contain no-repeat; mask: var(--heart) center / contain no-repeat;
+}
+
+/* Largest accessibility text sizes (iOS AX1-AX5): text is already huge, so stop
+   multiplying it. Keep headings near body size and trim px-based padding so words fit. */
+body.big-text { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+.big-text h1 { font-size: 1.2rem; }
+.big-text h2 { font-size: 1.05rem; }
+.big-text h3, .big-text .brand, .big-text .sub, .big-text .summary, .big-text .dayname { font-size: 1rem; }
+.big-text .card { padding: 10px; border-radius: 18px; border-top-width: 5px; }
+.big-text .btn, .big-text .btn.huge, .big-text .btn.giant, .big-text .btn.small { font-size: 0.95rem; padding: 0.25em 0.35em; border-radius: 24px; }
+.big-text .big .num, .big-text .small-big .num { font-size: 1.4rem; }
+.big-text .huge-num .num { font-size: 1.8rem; }
+.big-text .huge-num, .big-text .big { font-size: 1rem; }
+.big-text input[type=text], .big-text input[type=search], .big-text input[type=date], .big-text select, .big-text textarea { padding: 0.15em 0.25em; }
+.big-text .radio span { padding: 0.15em; }
+.big-text #nav a { font-size: 1rem; }
+.big-text .note { padding: 8px; }
+.big-text ul:not(.plain):not(.entries):not(.foodlist):not(.biglinks), .big-text ol { padding-left: 1.1em; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* At the largest text sizes the flower would push the brand onto two lines, so drop it there. */
+.big-text .brand::before { display: none; }
+
+/* Small disclaimer footer, in the normal page flow above the bottom menu. */
+.sitefoot { margin: 1.5rem 0 0.5rem; text-align: center; }
+.sitefoot p { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--muted); }

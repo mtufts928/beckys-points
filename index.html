@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fff7f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b0c18" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Becky's Points">
+<meta name="description" content="A simple, free points and food tracker.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="styles.css">
+<title>Becky's Points</title>
+</head>
+<body>
+<header class="top"><p class="brand">Becky's Points</p></header>
+<div id="live" role="status" aria-live="polite" class="toast" hidden></div>
+<main id="main"><div id="app"><p>Loading…</p></div></main>
+<footer class="sitefoot"><p>Not affiliated with any diet company.</p></footer>
+<nav id="nav" aria-label="Main">
+  <ul>
+    <li><a href="#today">Today</a></li>
+    <li><a href="#log">Add food</a></li>
+    <li><a href="#scan">Scan</a></li>
+    <li><a href="#weight">Weight</a></li>
+    <li><a href="#more">More</a></li>
+  </ul>
+</nav>
+<noscript><p>Please turn on JavaScript to use Becky's Points.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
